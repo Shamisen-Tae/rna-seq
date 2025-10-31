@@ -18,7 +18,7 @@ process fastqc {
 
     tag { "fastqc_batch_${task.index}" }
 
-    script: 
+    script:
     """
     echo "Running FastQC on: ${reads.join(' ')}"
     fastqc --threads ${task.cpus} ${reads.join(' ')} --outdir .
@@ -51,15 +51,15 @@ process fastp {
         --overrepresentation_analysis \
         --html "${sample_id}_fastp.html" \
         --json "${sample_id}_fastp.json" \
-        --thread ${task.cpus} 
+        --thread ${task.cpus}
     """
-    // fastp use --thread while fastqc use --threads :((
-    // fastp: downgrade to v0.20.1 to in conda env!!
+    // fastp uses --thread while fastqc uses --threads :(( 
+    // fastp: downgrade to v0.20.1 in conda env!!
 }
 
 
 // align reads with STAR
-// mark duplicate reads with Picard from STAR 
+// mark duplicate reads with Picard from STAR
 // assign reads to genes with featureCounts with bam file from Picard
 process star_align {
     publishDir "${params.outdir}/star_alignment", mode: 'move'
@@ -104,6 +104,7 @@ process mark_duplicates {
         O=${bam.baseName}.dedup.bam \
         M=${bam.baseName}.dedup.metrics.txt \
         CREATE_INDEX=true \
+        REMOVE_DUPLICATES=false \
         VALIDATION_STRINGENCY=SILENT
     """
 }
@@ -130,29 +131,23 @@ process feature_counts {
 }
 
 
-
 workflow {
     // read_fastas = Channel
     //     .fromPath(params.reads).collate(params.batch_size)
     // read_fastps = Channel.fromFilePairs(params.pairs, flat: true) 
     //     .map { sample_id, r1, r2 -> tuple(sample_id, [r1, r2]) }
     
-    //fastqc(read_fastas)
-    //fastp(read_fastps)
+    // fastqc(read_fastas)
+    // fastp(read_fastps)
 
     // read_trimmed = Channel.fromFilePairs(params.trimmed, flat: true)
-  	//    .map { sample_id, r1, r2 -> tuple(sample_id, [r1, r2]) }   
-    
+    //     .map { sample_id, r1, r2 -> tuple(sample_id, [r1, r2]) }
 
-   //params.aligned = "${params.arc_dir}/results/star_alignment/*.bam"
-   //read_aligned = Channel.fromPath(params.aligned)
+    // params.aligned = "${params.arc_dir}/results/star_alignment/*.bam"
+    // read_aligned = Channel.fromPath(params.aligned)
 
-   //mark_duplicates(read_aligned)
-   params.deduped = "${params.outdir}/deduplicate_bam/*.bam"
-
-   deduped = Channel.fromPath(params.deduped)
-
-   feature_counts(deduped)
-
-
+    // mark_duplicates(read_aligned)
+    params.deduped = "${params.outdir}/deduplicate_bam/*.bam"
+    deduped = Channel.fromPath(params.deduped)
+    feature_counts(deduped)
 }
